@@ -25,7 +25,7 @@ jobs:
           while IFS= read -r line || [ -n "$line" ]; do
             [ -z "$line" ] && continue
             i=$((i+1)); n=$(printf '%02d' $i)
-            edge-tts --voice "$VOICE" --rate=+4% --text "$line" --write-media "tts/out/$n.mp3" --write-subtitles "tts/out/$n.vtt"
+            edge-tts --voice "$VOICE" --rate=+10% --text "$line" --write-media "tts/out/$n.mp3" --write-subtitles "tts/out/$n.vtt"
           done < tts/script.txt
           echo "voice=$VOICE lines=$i" > tts/out/info.txt
           ls -la tts/out
