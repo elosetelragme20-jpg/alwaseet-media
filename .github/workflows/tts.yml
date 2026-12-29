@@ -1,0 +1,39 @@
+name: edge-tts
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tts/script.txt'
+      - 'tts/voice.txt'
+      - '.github/workflows/tts.yml'
+permissions:
+  contents: write
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install edge-tts
+      - name: Generate one mp3 per script line
+        run: |
+          VOICE=$(head -n1 tts/voice.txt | tr -d '\r\n ')
+          rm -rf tts/out && mkdir -p tts/out
+          i=0
+          while IFS= read -r line || [ -n "$line" ]; do
+            [ -z "$line" ] && continue
+            i=$((i+1)); n=$(printf '%02d' $i)
+            edge-tts --voice "$VOICE" --rate=+4% --text "$line" --write-media "tts/out/$n.mp3" --write-subtitles "tts/out/$n.vtt"
+          done < tts/script.txt
+          echo "voice=$VOICE lines=$i" > tts/out/info.txt
+          ls -la tts/out
+      - name: Commit result
+        run: |
+          git config user.name "tts-bot"
+          git config user.email "tts-bot@users.noreply.github.com"
+          git add tts/out
+          git commit -m "tts: generated voice lines [skip ci]" || echo "nothing"
+          git pull --rebase origin main
+          git push origin HEAD:main
