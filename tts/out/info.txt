@@ -1,1 +1,1 @@
-voice=ar-LY-ImanNeural lines=5
+voice=ar-LY-ImanNeural lines=7
