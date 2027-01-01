@@ -1,1 +1,1 @@
-voice=ar-LY-OmarNeural lines=12
+voice=ar-LY-OmarNeural lines=4
