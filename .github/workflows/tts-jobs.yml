@@ -1,0 +1,44 @@
+name: edge-tts-jobs
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tts/jobs/**/script.txt'
+      - 'tts/jobs/**/voice.txt'
+      - '.github/workflows/tts-jobs.yml'
+permissions:
+  contents: write
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install edge-tts
+      - name: Generate voice for each job folder whose script or voice changed
+        run: |
+          for dir in tts/jobs/*/; do
+            [ -f "$dir/script.txt" ] || continue
+            H=$(cat "$dir/script.txt" "$dir/voice.txt" | sha256sum | cut -c1-16)
+            if [ -f "$dir/out/hash.txt" ] && [ "$(cat $dir/out/hash.txt)" = "$H" ]; then continue; fi
+            VOICE=$(head -n1 "$dir/voice.txt" | tr -d '\r\n ')
+            rm -rf "$dir/out" && mkdir -p "$dir/out"
+            i=0
+            while IFS= read -r line || [ -n "$line" ]; do
+              [ -z "$line" ] && continue
+              i=$((i+1)); n=$(printf '%02d' $i)
+              edge-tts --voice "$VOICE" --rate=+10% --text "$line" --write-media "$dir/out/$n.mp3" --write-subtitles "$dir/out/$n.vtt"
+            done < "$dir/script.txt"
+            echo "$H" > "$dir/out/hash.txt"
+            echo "voice=$VOICE lines=$i" > "$dir/out/info.txt"
+          done
+      - name: Commit result
+        run: |
+          git config user.name "tts-bot"
+          git config user.email "tts-bot@users.noreply.github.com"
+          git add tts/jobs
+          git commit -m "tts-jobs: generated voice lines [skip ci]" || echo "nothing"
+          git pull --rebase origin main
+          git push origin HEAD:main
